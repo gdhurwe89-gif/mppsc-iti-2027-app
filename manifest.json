@@ -1,0 +1,10 @@
+{
+  "name": "MPPSC ITI Principal 2027 — Interactive Prep",
+  "short_name": "MPPSC Prep",
+  "description": "Reels, Animations, MP Interactive Map, Flashcards & 3R-W Quiz for MPPSC DD / Principal Grade-II / AD (Tech) 2027",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0b1120",
+  "theme_color": "#1d4ed8",
+  "lang": "hi"
+}

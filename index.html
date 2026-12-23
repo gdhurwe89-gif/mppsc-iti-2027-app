@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f294a" />
+  <title>MPPSC ITI Principal 2027 — Reels, Maps &amp; Animation Lab</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- TOP HEADER -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">MP</div>
+      <div>
+        <div class="brand-title">MPPSC ITI Principal 2027</div>
+        <div class="brand-sub">रील्स • एनिमेशन • म.प्र. मैप • क्विज़</div>
+      </div>
+    </div>
+    <div class="top-stats">
+      <span class="stat-pill" id="streakPill">🔥 1d</span>
+      <span class="stat-pill xp" id="xpPill">⚡ 0 XP</span>
+      <button class="icon-btn" id="themeToggle" title="थीम बदलें">☀️</button>
+    </div>
+  </header>
+
+  <!-- MAIN VIEWS -->
+  <main class="app-main">
+    <!-- 1. HOME DASHBOARD -->
+    <section id="view-home" class="view active">
+      <div class="hero-card">
+        <div class="hero-badge">प्रस्तावित परीक्षा: 18 अप्रैल 2027</div>
+        <h1>उप संचालक, प्राचार्य वर्ग–2 एवं सहायक संचालक (तकनीकी)</h1>
+        <p class="hero-sub">50 GS (द्विभाषी) + 100 Engg./Skill (अंग्रेज़ी) • 450 अंक • 3R − W</p>
+        <div class="countdown" id="countdownBox">
+          <div><b id="cdDays">--</b><span>दिन</span></div>
+          <div><b id="cdHours">--</b><span>घंटे</span></div>
+          <div><b id="cdMins">--</b><span>मिनट</span></div>
+          <div><b id="cdSecs">--</b><span>सेकंड</span></div>
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi"><b id="kpiReels">0/60</b><span>रील्स पूर्ण</span></div>
+        <div class="kpi"><b id="kpiPins">0/33</b><span>मैप पॉइंट्स</span></div>
+        <div class="kpi"><b id="kpiCards">0/32</b><span>कार्ड्स याद</span></div>
+        <div class="kpi"><b id="kpiQuiz">0</b><span>क्विज़ स्कोर</span></div>
+      </div>
+
+      <h2 class="sec-h">🚀 तुरंत सीखना शुरू करें</h2>
+      <div class="launch-grid">
+        <button class="launch-card grad-reel" data-go="reels">
+          <span class="lc-ico">🎬</span>
+          <b>शॉर्ट रील्स फ़ीड</b>
+          <small>60 सिलेबस-पूर्ण डीप स्टोरी रील्स (300 स्लाइड्स + आवाज़ + क्विज़)</small>
+        </button>
+        <button class="launch-card grad-map" data-go="map">
+          <span class="lc-ico">🗺️</span>
+          <b>म.प्र. इंटरैक्टिव मैप</b>
+          <small>इतिहास, नदियाँ, खनिज, जनजाति व 2026 करंट अफेयर्स</small>
+        </button>
+        <button class="launch-card grad-lab" data-go="lab">
+          <span class="lc-ico">⚡</span>
+          <b>एनिमेशन व फ़ॉर्मूला लैब</b>
+          <small>Carnot, 3-Φ IM, Conics, OSI, Rectifier, PM-SETU</small>
+        </button>
+        <button class="launch-card grad-fc" data-go="cards">
+          <span class="lc-ico">🃏</span>
+          <b>3D फ़्लैशकार्ड्स</b>
+          <small>32 हाई-यील्ड कार्ड्स — टैप करके पलटें</small>
+        </button>
+        <button class="launch-card grad-quiz wide" data-go="quiz">
+          <span class="lc-ico">🎯</span>
+          <div>
+            <b>स्मार्ट क्विज़ (3R − W असली परीक्षा स्कोरिंग)</b>
+            <small>80 सत्यापित प्रश्न (2026 FME/SPE ट्रेंड + द्विभाषी व्याख्या सहित)</small>
+          </div>
+        </button>
+        <button class="launch-card grad-ca wide" data-go="ca">
+          <span class="lc-ico">📰</span>
+          <div>
+            <b>डेली करंट अफेयर्स &amp; नोटिफिकेशन ट्रैकर</b>
+            <small id="homeCaSub">रोज़ रात 8:00 बजे ऑटो-अपडेट • ताज़ा म.प्र./भारत/कौशल ख़बरें व MCQ</small>
+          </div>
+        </button>
+      </div>
+
+      <div class="tip-card">
+        <b>💡 पास होने का सबसे बड़ा राज़ (2023–2026 ट्रेंड):</b>
+        खंड 'ब' के <b>Topics 1–4 (Skill, MP VocEd, Mgmt/MPCSR, Schemes)</b> से अकेले ~<b>40 प्रश्न (120 अंक)</b> आते हैं — जो UR के पूरे 40% उत्तीर्णांक के बराबर हैं! रोज़ 10 रील्स + 1 मैप लेयर + 10 क्विज़ ज़रूर लगाएँ।
+      </div>
+    </section>
+
+    <!-- 2. SHORT REELS FEED (DEEP-DIVE 5-SLIDE STORY CAROUSEL) -->
+    <section id="view-reels" class="view">
+      <div class="filter-bar" id="reelFilters">
+        <button class="chip active" data-cat="all">सभी (60 टॉपिक्स)</button>
+        <button class="chip" data-cat="mp">म.प्र. GK</button>
+        <button class="chip" data-cat="acts">अधिनियम &amp; CA</button>
+        <button class="chip" data-cat="skill">Skill &amp; Mgmt</button>
+        <button class="chip" data-cat="engg">Engineering</button>
+        <button class="chip" data-cat="ict">AI &amp; ICT</button>
+      </div>
+      <div class="reel-jump-row">
+        <select id="reelJump" class="reel-jump-sel" aria-label="टॉपिक चुनें"></select>
+      </div>
+      <div class="reel-stage">
+        <div class="reel-phone" id="reelCard">
+          <div class="reel-seg-bar" id="reelSegBar"></div>
+          <div class="reel-top">
+            <span class="reel-tag" id="reelTag">MP नदी</span>
+            <span class="reel-counter" id="reelCounter">टॉपिक 1 / 30</span>
+          </div>
+          <div class="reel-body" id="reelBody">
+            <div class="reel-head-row">
+              <div class="reel-emoji-sm" id="reelEmoji">🌊</div>
+              <div>
+                <div class="reel-slide-lbl" id="reelSlideLbl">1/5 परिचय</div>
+                <h2 id="reelTitle">लोड हो रहा है...</h2>
+              </div>
+            </div>
+            <div class="reel-story-card" id="reelStoryCard"></div>
+          </div>
+          <div class="reel-slide-nav">
+            <button class="snav-btn" id="slidePrev">‹ पिछली स्लाइड</button>
+            <span id="slideDotLbl">1 / 5</span>
+            <button class="snav-btn pri" id="slideNext">अगली स्लाइड ›</button>
+          </div>
+          <div class="reel-side-actions">
+            <button class="ract" id="reelLike" title="पसंद"><span>🤍</span><small id="reelLikeTxt">Save</small></button>
+            <button class="ract" id="reelSpeak" title="इस स्लाइड को सुनें"><span>🔊</span><small>सुनो</small></button>
+            <button class="ract" id="reelAuto" title="ऑटो-प्ले स्लाइड"><span>▶️</span><small>Auto</small></button>
+            <button class="ract" id="reelPrev" title="पिछला टॉपिक"><span>⬆️</span><small>Prev</small></button>
+            <button class="ract" id="reelNext" title="अगला टॉपिक"><span>⬇️</span><small>Next</small></button>
+          </div>
+        </div>
+        <div class="reel-hint"><b>‹ / › स्लाइड</b> (बाएँ/दाएँ स्वाइप या `←`/`→`) से एक टॉपिक पूरा समझें • <b>⬆️ / ⬇️</b> (`↑`/`↓`) से नया टॉपिक • <b>🔊 सुनो</b> से पूरी स्लाइड सुनें</div>
+      </div>
+    </section>
+
+    <!-- 3. INTERACTIVE MP MAP -->
+    <section id="view-map" class="view">
+      <div class="filter-bar" id="mapLayers">
+        <button class="chip active" data-layer="all">🗺️ सभी</button>
+        <button class="chip" data-layer="history">🏛️ इतिहास</button>
+        <button class="chip" data-layer="geo">⛰️ नदियाँ/पर्वत</button>
+        <button class="chip" data-layer="mineral">⛏️ खनिज/ऊर्जा</button>
+        <button class="chip" data-layer="tribe">🧑‍🤝‍🧑 जनजाति/संस्थान</button>
+        <button class="chip" data-layer="ca2026">🚀 2026 अपडेट</button>
+      </div>
+      <div class="map-layout">
+        <div class="map-wrap">
+          <svg id="mpSvg" viewBox="0 0 800 560" xmlns="http://www.w3.org/2000/svg" aria-label="Interactive Madhya Pradesh Exam Map">
+            <defs>
+              <linearGradient id="mpGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#1e3a8a" stop-opacity="0.32"/>
+                <stop offset="100%" stop-color="#0f766e" stop-opacity="0.28"/>
+              </linearGradient>
+              <filter id="glow"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+            </defs>
+            <!-- Stylized crisp outline of Madhya Pradesh (accurate relative regions) -->
+            <path class="mp-shape" d="M 330 42 L 385 52 L 420 96 L 395 148 L 435 162 L 490 155 L 545 140 L 605 182 L 665 188 L 725 182 L 758 228 L 740 288 L 692 315 L 650 365 L 605 405 L 540 432 L 478 462 L 420 448 L 352 468 L 285 452 L 222 468 L 155 446 L 105 402 L 68 358 L 92 308 L 128 282 L 105 225 L 148 188 L 205 168 L 258 175 L 288 122 L 278 72 Z" fill="url(#mpGrad)" stroke="#38bdf8" stroke-width="2.5"/>
+            <!-- Region labels -->
+            <text x="355" y="102" class="reg-lbl">चंबल संभाग</text>
+            <text x="495" y="198" class="reg-lbl">बुंदेलखंड</text>
+            <text x="640" y="238" class="reg-lbl">बघेलखंड</text>
+            <text x="200" y="268" class="reg-lbl">मालवा पठार</text>
+            <text x="195" y="410" class="reg-lbl">निमाड़</text>
+            <text x="490" y="348" class="reg-lbl">महाकौशल</text>
+            <text x="375" y="395" class="reg-lbl">सतपुड़ा क्षेत्र</text>
+            <!-- Tropic of Cancer (dashed line across central MP) -->
+            <path d="M 92 276 Q 400 264 745 256" stroke="#fbbf24" stroke-width="1.6" stroke-dasharray="6,5" fill="none" opacity="0.85"/>
+            <text x="580" y="248" fill="#fbbf24" font-size="11" font-weight="700">कर्क रेखा (14 ज़िले)</text>
+            <!-- Major River Traces -->
+            <path d="M 596 312 Q 485 338 355 344 Q 210 356 96 368" stroke="#38bdf8" stroke-width="3.2" fill="none" opacity="0.7" stroke-linecap="round"/>
+            <text x="340" y="336" fill="#7dd3fc" font-size="10.5" font-weight="600">नर्मदा (1,077 km in MP)</text>
+            <path d="M 192 315 Q 230 220 288 128 Q 345 78 408 82" stroke="#60a5fa" stroke-width="2" fill="none" opacity="0.65" stroke-dasharray="4,3"/>
+            <text x="215" y="198" fill="#93c5fd" font-size="9.5">चंबल</text>
+            <path d="M 598 310 Q 642 260 698 205" stroke="#67e8f9" stroke-width="2" fill="none" opacity="0.65"/>
+            <text x="645" y="268" fill="#a5f3fc" font-size="9.5">सोन</text>
+            <!-- Pins injected dynamically by JS -->
+            <g id="mpPinsGroup"></g>
+          </svg>
+          <div class="map-legend">
+            <span><i class="dot" style="background:#f59e0b"></i> इतिहास</span>
+            <span><i class="dot" style="background:#38bdf8"></i> नदियाँ/पर्वत</span>
+            <span><i class="dot" style="background:#ef4444"></i> खनिज/ऊर्जा</span>
+            <span><i class="dot" style="background:#22c55e"></i> जनजाति/संस्थान</span>
+            <span><i class="dot" style="background:#c084fc"></i> 2026 अपडेट</span>
+          </div>
+        </div>
+        <aside class="map-panel" id="mapDetail">
+          <div class="empty-panel">
+            <h3>📍 किसी भी पिन पर क्लिक करें</h3>
+            <p>मैप पर चमकते पॉइंट्स पर टैप करके उस स्थान से जुड़े <b>PYQ तथ्य (2023–2026)</b>, विभाग, नदी, खनिज या 2026 करंट अफेयर्स देखें।</p>
+            <div class="mini-stat-row">
+              <div><b id="pinCountLabel">30</b><span>कुल स्थान</span></div>
+              <div><b id="pinDoneLabel">0</b><span>सीख लिए</span></div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- 4. INTERACTIVE ANIMATION & FORMULA LAB -->
+    <section id="view-lab" class="view">
+      <div class="filter-bar" id="labTabs">
+        <button class="chip active" data-sim="carnot">🔥 Carnot / Otto</button>
+        <button class="chip" data-sim="im">⚙️ 3-Φ Induction Motor</button>
+        <button class="chip" data-sim="conic">📐 Conic Sections</button>
+        <button class="chip" data-sim="osi">🌐 OSI Packet Flow</button>
+        <button class="chip" data-sim="rect">〰️ Rectifier Wave</button>
+        <button class="chip" data-sim="pmsetu">🏛️ PM-SETU ₹60k Cr</button>
+      </div>
+      <div class="lab-card" id="labContainer"></div>
+    </section>
+
+    <!-- 5. 3D FLIP FLASHCARDS -->
+    <section id="view-cards" class="view">
+      <div class="filter-bar" id="fcFilters">
+        <button class="chip active" data-fcat="all">सभी (32)</button>
+        <button class="chip" data-fcat="parta">खंड 'अ' GK/Acts</button>
+        <button class="chip" data-fcat="skill">Skill &amp; Schemes</button>
+        <button class="chip" data-fcat="engg">Engineering</button>
+      </div>
+      <div class="fc-stage">
+        <div class="fc-progress" id="fcProgress">कार्ड 1 / 32</div>
+        <div class="fc-perspective" id="fcFlipBox">
+          <div class="fc-inner" id="fcInner">
+            <div class="fc-face fc-front">
+              <span class="fc-badge" id="fcBadge">PART A</span>
+              <div class="fc-q-text" id="fcFront">...</div>
+              <small>👆 उत्तर देखने के लिए कार्ड पर टैप करें</small>
+            </div>
+            <div class="fc-face fc-back">
+              <span class="fc-badge ok">✅ उत्तर / Answer</span>
+              <div class="fc-a-text" id="fcBack">...</div>
+              <small>👆 वापस प्रश्न देखने के लिए टैप करें</small>
+            </div>
+          </div>
+        </div>
+        <div class="fc-controls">
+          <button class="btn sec" id="fcPrev">← पिछला</button>
+          <button class="btn warn" id="fcAgain">↻ दोबारा</button>
+          <button class="btn ok" id="fcKnow">✓ याद हो गया</button>
+          <button class="btn sec" id="fcNext">अगला →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. SMART TIMED QUIZ (3R - W) -->
+    <section id="view-quiz" class="view">
+      <div id="quizSetup" class="quiz-setup">
+        <h2>🎯 स्मार्ट क्विज़ — असली MPPSC स्कोरिंग (3R − W)</h2>
+        <p>80 सत्यापित प्रश्न (हमारे 2026 ट्रेंड Sample Papers व PYQs से सीधे)। हर उत्तर के तुरंत बाद <b>द्विभाषी व्याख्या</b> मिलेगी!</p>
+        <div class="quiz-modes">
+          <button class="qmode" data-mode="rapid10">⚡ रैपिड 10<small>सभी विषय मिश्रित</small></button>
+          <button class="qmode" data-mode="mini25">🔥 मिनी मॉक 25<small>2026 शफल्ड पैटर्न</small></button>
+          <button class="qmode" data-mode="parta">🇮🇳 केवल खंड 'अ'<small>MP GK, Acts, CA, ICT</small></button>
+          <button class="qmode" data-mode="skill">🎓 Skill &amp; Schemes<small>40% हाई-यील्ड ब्लॉक</small></button>
+          <button class="qmode" data-mode="engg">⚙️ Engineering Core<small>T5–T10 न्यूमेरिकल व सूत्र</small></button>
+        </div>
+      </div>
+
+      <div id="quizPlay" class="quiz-play" style="display:none;">
+        <div class="quiz-hud">
+          <span id="qProg">Q 1 / 10</span>
+          <span id="qTimer">⏱️ 00:00</span>
+          <span id="qScore">अंक: 0</span>
+          <button class="btn-sm" id="qQuit">बाहर</button>
+        </div>
+        <div class="q-card">
+          <span class="q-tag" id="qTag">A-U1</span>
+          <div class="q-text" id="qText"></div>
+          <div class="q-opts" id="qOpts"></div>
+          <div class="q-exp" id="qExp" style="display:none;"></div>
+          <div class="q-nav">
+            <button class="btn sec" id="qSkip">छोड़ें (0 अंक)</button>
+            <button class="btn pri" id="qNext" style="display:none;">अगला प्रश्न →</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="quizResult" class="quiz-result" style="display:none;"></div>
+    </section>
+
+    <!-- 7. DAILY CURRENT AFFAIRS -->
+    <section id="view-ca" class="view">
+      <div id="caNotifBanner" class="ca-notif pending"></div>
+      <div class="filter-bar" id="caDateBar"></div>
+      <div id="caContent"></div>
+    </section>
+  </main>
+
+  <!-- BOTTOM NAV (Mobile-first!) -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="home"><span>🏠</span><small>होम</small></button>
+    <button class="nav-btn" data-tab="reels"><span>🎬</span><small>रील्स</small></button>
+    <button class="nav-btn" data-tab="map"><span>🗺️</span><small>मैप</small></button>
+    <button class="nav-btn" data-tab="lab"><span>⚡</span><small>लैब</small></button>
+    <button class="nav-btn" data-tab="cards"><span>🃏</span><small>कार्ड्स</small></button>
+    <button class="nav-btn" data-tab="quiz"><span>🎯</span><small>क्विज़</small></button>
+    <button class="nav-btn" data-tab="ca"><span>📰</span><small>डेली CA</small></button>
+  </nav>
+
+  <script src="data.js"></script>
+  <script src="reels_part1.js"></script>
+  <script src="reels_part2.js"></script>
+  <script src="reels_part3.js"></script>
+  <script src="reels_part4.js"></script>
+  <script src="daily_ca.js"></script>
+  <script src="app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>
