@@ -1,16 +1,26 @@
-"""Auto-update daily_ca.js and Daily_Current_Affairs/YYYY-MM-DD.md using Gemini API + Google Search grounding.
+"""Auto-update daily_ca.js and Daily_Current_Affairs/YYYY-MM-DD.md — 100% FREE (no billing card).
 
-Runs inside GitHub Actions every night at 8:00 PM IST (14:30 UTC).
+How it works:
+1. Fetches real, live last-24h headlines from free public Google News RSS feeds (MP, Hindi MP,
+   India/Cabinet/Awards/Sports, Skill/ITI/PM-SETU/MSDE/AICTE, ICT/AI/ISRO, MPPSC 2027).
+2. Sends ONLY those verified live headlines to Gemini API Free Tier (standard text generation,
+   NO paid google_search grounding tool) to synthesize crisp Hindi bullets + 3-5 MCQs.
+3. Updates daily_ca.js (newest on top) and writes Daily_Current_Affairs/YYYY-MM-DD.md.
+
 Requires environment variable: GEMINI_API_KEY
 """
 
 from __future__ import annotations
 
 import datetime as dt
+import html
 import json
 import os
 import re
 import sys
+import urllib.parse
+import urllib.request
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from google import genai
@@ -33,7 +43,55 @@ MODEL_CANDIDATES = [
     os.environ.get("GEMINI_MODEL", "gemini-3.8-flash"),
     "gemini-3.6-flash",
     "gemini-3.5-flash-lite",
+    "gemini-2.5-flash",
+    "gemini-2.5-flash-lite",
 ]
+
+RSS_FEEDS = [
+    ("MP_GOVT", "Madhya Pradesh cabinet OR scheme OR government OR project OR Mohan Yadav when:1d", "en-IN", "IN:en", 10),
+    ("MP_HINDI", "मध्यप्रदेश योजना OR कैबिनेट OR मुख्यमंत्री OR इंदौर OR भोपाल when:1d", "hi", "IN:hi", 10),
+    ("MP_ENV_SPORT", "Madhya Pradesh tiger OR cheetah OR river OR award OR sports OR tribal when:2d", "en-IN", "IN:en", 8),
+    ("INDIA_EXAM", "India Union Cabinet OR RBI OR ISRO OR award OR Nobel OR Asian Games when:1d", "en-IN", "IN:en", 8),
+    ("SKILL_ITI", "PM-SETU OR MSDE OR NCVET OR AICTE OR \"skill development\" OR ITI India when:3d", "en-IN", "IN:en", 8),
+    ("TECH_AI", "India AI OR semiconductor OR cybersecurity OR cloud OR IoT government when:2d", "en-IN", "IN:en", 6),
+    ("MPPSC_NOTIF", "MPPSC Principal OR \"Deputy Director\" OR \"Assistant Director\" 2027 notification when:7d", "en-IN", "IN:en", 6),
+]
+
+
+def fetch_rss_section(label: str, query: str, hl: str, ceid: str, limit: int) -> list[str]:
+    encoded_q = urllib.parse.quote(query)
+    url = f"https://news.google.com/rss/search?q={encoded_q}&hl={hl}&gl=IN&ceid={ceid}"
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (compatible; MPPSC-CA-Bot/1.0)"})
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            raw = resp.read()
+        root = ET.fromstring(raw)
+        lines: list[str] = []
+        seen: set[str] = set()
+        for item in root.findall(".//item"):
+            title = html.unescape((item.findtext("title") or "").strip())
+            pub = (item.findtext("pubDate") or "").strip()
+            if not title or title in seen:
+                continue
+            seen.add(title)
+            lines.append(f"[{label}] {title} ({pub})")
+            if len(lines) >= limit:
+                break
+        return lines
+    except Exception as exc:  # noqa: BLE001
+        print(f"WARN: RSS {label} failed: {exc}", file=sys.stderr)
+        return []
+
+
+def gather_live_news() -> str:
+    sections: list[str] = []
+    for label, query, hl, ceid, limit in RSS_FEEDS:
+        items = fetch_rss_section(label, query, hl, ceid, limit)
+        print(f"RSS {label}: {len(items)} items")
+        sections.extend(items)
+    if not sections:
+        raise RuntimeError("All RSS feeds returned 0 items.")
+    return "\n".join(sections)
 
 
 def load_daily_ca() -> list[dict]:
@@ -47,7 +105,7 @@ def load_daily_ca() -> list[dict]:
 
 
 def save_daily_ca(entries: list[dict]) -> None:
-    header = "// Auto-updated daily at 8:00 PM IST by GitHub Actions (PC-free cloud sync)\n"
+    header = "// Auto-updated daily at 8:00 PM IST by GitHub Actions (100% Free RSS + Gemini)\n"
     payload = json.dumps(entries, ensure_ascii=False, indent=2)
     DAILY_CA_JS.write_text(f"{header}window.DAILY_CA = {payload};\n", encoding="utf-8")
 
@@ -129,32 +187,32 @@ def validate_entry(obj: dict, date_iso: str, label_hi: str) -> dict:
     return entry
 
 
-def build_prompt(date_iso: str, full_date_hi: str) -> str:
-    return f"""You are a rigorous MPPSC exam current-affairs editor for the upcoming
+def build_prompt(date_iso: str, full_date_hi: str, news_digest: str) -> str:
+    return f"""You are a strict, accurate MPPSC exam current-affairs editor for the
 MPPSC Deputy Director, Principal Grade-II & Assistant Director (Technical) Exam 2027
 (proposed exam date: 18 April 2027).
 
 Today's date (Asia/Kolkata): {date_iso} ({full_date_hi}).
 
-Use Google Search to verify ONLY real, factual news from the last 24–48 hours up to {date_iso}:
-1. Check whether MPPSC (mppsc.mp.gov.in) has released the detailed official notification/advertisement
-   for "Deputy Director, Principal Grade-2 & Assistant Director (Technical) Exam 2027"
-   (उप संचालक, प्राचार्य वर्ग–2 एवं सहायक संचालक तकनीकी परीक्षा 2027).
-2. Madhya Pradesh Current Affairs (MP govt schemes, cabinet decisions, infrastructure,
-   rivers/environment, appointments, awards, courts, sports, economy).
-3. National/International news relevant to MPPSC + Skill Development / ITI / PM-SETU / MSDE /
-   NCVET / AICTE / ICT / AI / Cloud / IoT.
+Below are REAL, LIVE Google News RSS headlines fetched right now:
+---
+{news_digest}
+---
+
+TASK:
+Select ONLY exam-relevant, positive/policy/administrative/geography/environment/economy/sports/skill/tech
+items directly supported by the headlines above (ignore crime, celebrity gossip, clickbait, or generic cricket schedules).
 
 STRICT ACCURACY RULES:
-- Include ONLY facts directly verified from Google Search results. NEVER fabricate or guess numbers, names, or dates.
-- If fewer items happened today, keep the list concise rather than inventing news.
-- Write in clear, natural Hindi with key English technical terms/acronyms in parentheses.
-- Generate 3 to 5 high-yield MCQs directly based on today's verified news (`a` is 0-based index: 0, 1, 2, or 3).
+- Use ONLY facts present in the headlines above. NEVER invent numbers, costs, names, or dates not stated in them.
+- For notificationReleased: set true ONLY if a [MPPSC_NOTIF] headline explicitly announces the release of the 2027 detailed notification for Deputy Director / Principal Grade-2 / Assistant Director (Technical). Otherwise set false and write: "प्रतीक्षित (Pending) — ताज़ा RSS में mppsc.mp.gov.in पर 2027 का नया विस्तृत विज्ञापन नहीं दिखा। प्रस्तावित परीक्षा तिथि: 18 अप्रैल 2027।"
+- Write clear, concise Hindi with key English terms/acronyms in parentheses.
+- Generate 3 to 5 MCQs strictly from the selected headlines (`a` is 0-based index: 0, 1, 2, or 3).
 
-Return ONLY a valid JSON object matching this exact schema (no markdown commentary outside JSON):
+Return ONLY a valid JSON object matching this exact schema (no extra text):
 {{
   "notificationReleased": false,
-  "notificationStatus": "Hindi one-line status mentioning mppsc.mp.gov.in and 18 अप्रैल 2027 proposed date (or post count & deadline if released)",
+  "notificationStatus": "Hindi status string",
   "mp": ["bullet 1", "bullet 2", "bullet 3"],
   "national": ["bullet 1", "bullet 2"],
   "mcqs": [
@@ -162,7 +220,7 @@ Return ONLY a valid JSON object matching this exact schema (no markdown commenta
       "q": "Hindi MCQ question",
       "opts": ["opt A", "opt B", "opt C", "opt D"],
       "a": 1,
-      "exp": "Short factual Hindi explanation"
+      "exp": "Short factual Hindi explanation grounded in the headline"
     }}
   ]
 }}"""
@@ -185,8 +243,9 @@ def main() -> int:
         print("ERROR: GEMINI_API_KEY environment variable is missing.", file=sys.stderr)
         return 1
 
+    news_digest = gather_live_news()
     client = genai.Client(api_key=api_key)
-    prompt = build_prompt(date_iso, full_date_hi)
+    prompt = build_prompt(date_iso, full_date_hi, news_digest)
 
     last_err = None
     entry = None
@@ -194,11 +253,11 @@ def main() -> int:
         if not model_name:
             continue
         try:
-            print(f"Trying model: {model_name} with google_search grounding...")
+            print(f"Trying FREE model: {model_name} (RSS-grounded, no paid search tool)...")
             resp = client.models.generate_content(
                 model=model_name,
                 contents=prompt,
-                config={"tools": [{"google_search": {}}]},
+                config={"response_mime_type": "application/json"},
             )
             raw_text = (resp.text or "").strip()
             data = extract_json(raw_text)
@@ -213,12 +272,10 @@ def main() -> int:
         print(f"ERROR: All models failed. Last error: {last_err}", file=sys.stderr)
         return 1
 
-    # Replace existing entry if FORCE_UPDATE=1, else prepend
     entries = [e for e in entries if e.get("date") != date_iso]
     entries.insert(0, entry)
     entries.sort(key=lambda e: e.get("date", ""), reverse=True)
 
-    # Keep last 120 days in JS so app stays fast & lightweight
     save_daily_ca(entries[:120])
     md_path = write_markdown(entry, full_date_hi)
     print(f"UPDATED: {DAILY_CA_JS} and {md_path}")
