@@ -2,13 +2,14 @@
 // - daily_ca.js: Network-first (always fetches fresh nightly CA when online, falls back offline)
 // - Static app shell: Stale-while-revalidate (instant load + works offline)
 
-const CACHE_NAME = 'mppsc-iti-2027-v1';
+const CACHE_NAME = 'mppsc-iti-2027-v2';
 const APP_SHELL = [
   './',
   './index.html',
   './styles.css',
   './manifest.json',
   './data.js',
+  './study_data.js',
   './reels_part1.js',
   './reels_part2.js',
   './reels_part3.js',

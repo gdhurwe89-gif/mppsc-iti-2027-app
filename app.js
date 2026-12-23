@@ -12,6 +12,8 @@
     pinsDone: [],
     cardsKnown: [],
     caRead: [],
+    studyDone: [],
+    studyFont: 14.5,
     bestQuiz: 0,
     theme: "dark",
   }, JSON.parse(localStorage.getItem(STORE_KEY) || "{}"));
@@ -52,6 +54,12 @@
     const pd = document.getElementById("pinDoneLabel");
     if (pl) pl.textContent = MAP_PINS.length;
     if (pd) pd.textContent = state.pinsDone.length;
+    const hs = document.getElementById("homeStudySub");
+    const totalStudy = (window.STUDY_MODULES || []).length;
+    if (hs && totalStudy) {
+      const sd = (state.studyDone || []).length;
+      hs.textContent = `खंड 'अ' (U1–U5) + खंड 'ब' (T1–T10) + 2026 ट्रेंड • ${sd}/${totalStudy} मॉड्यूल पूर्ण`;
+    }
   }
 
   // Live Countdown to 18 April 2027 10:00 AM IST
@@ -80,6 +88,7 @@
     if (tab === "lab") renderSim(activeSim);
     if (tab === "cards") renderCard();
     if (tab === "ca") renderCA();
+    if (tab === "study") renderStudyCatalog();
   }
   document.querySelectorAll(".nav-btn").forEach(b => b.addEventListener("click", () => goTab(b.dataset.tab)));
   document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => goTab(b.dataset.go)));
@@ -784,6 +793,214 @@
     });
   }
 
+  // ==================== 8. SUBJECT-WISE DEEP STUDY ====================
+  const STUDY_MODS = window.STUDY_MODULES || [];
+  let studyCat = "all", studyQuery = "", activeModId = null;
+
+  const STUDY_GROUPS = [
+    { key: "parta", label: "🇮🇳 खंड 'अ': सामान्य ज्ञान (50 Qs • 150 अंक • द्विभाषी)" },
+    { key: "skill", label: "🎓 खंड 'ब' (Topics 1–4): सबसे ज़्यादा हाई-यील्ड (~40 Qs • ~120 अंक 🔥)" },
+    { key: "engg", label: "⚙️ खंड 'ब' (Topics 5–10): इंजीनियरिंग कोर (~60 Qs • 180 अंक • अंग्रेज़ी)" },
+    { key: "pattern", label: "📊 2026 MPPSC पेपर पैटर्न डीप विश्लेषण" },
+  ];
+
+  function plainTextOf(htmlStr) {
+    return (htmlStr || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").toLowerCase();
+  }
+
+  function findMatchHint(mod, q) {
+    if (!q) return "";
+    const ql = q.toLowerCase();
+    for (let i = 0; i < mod.sections.length; i++) {
+      const sec = mod.sections[i];
+      if (sec.title.toLowerCase().includes(ql) || plainTextOf(sec.html).includes(ql)) {
+        return { idx: i, text: `मैच: ${sec.title}` };
+      }
+    }
+    return null;
+  }
+
+  function renderStudyCatalog() {
+    const listPane = document.getElementById("studyListPane");
+    const readerPane = document.getElementById("studyReaderPane");
+    const catalog = document.getElementById("studyCatalog");
+    if (!catalog) return;
+    if (activeModId) {
+      openStudyModule(activeModId);
+      return;
+    }
+    listPane.style.display = "block";
+    readerPane.style.display = "none";
+
+    const q = studyQuery.trim().toLowerCase();
+    let htmlOut = "";
+    STUDY_GROUPS.forEach(grp => {
+      if (studyCat !== "all" && studyCat !== grp.key) return;
+      const items = STUDY_MODS.filter(m => m.cat === grp.key).map(m => {
+        if (!q) return { m, hit: null };
+        const inMeta = (m.title + " " + m.badge + " " + m.weight).toLowerCase().includes(q);
+        const hit = findMatchHint(m, q);
+        if (inMeta || hit) return { m, hit };
+        return null;
+      }).filter(Boolean);
+      if (!items.length) return;
+
+      htmlOut += `<div class="study-group-h">${grp.label}</div><div class="study-grid">`;
+      items.forEach(({ m, hit }) => {
+        const done = (state.studyDone || []).includes(m.id);
+        const openSec = hit ? hit.idx : 0;
+        htmlOut += `
+          <button class="study-card ${done ? 'done' : ''}" data-mid="${m.id}" data-sec="${openSec}">
+            <div class="sc-ico">${m.emoji}</div>
+            <div class="sc-body">
+              <div class="sc-top">
+                <span class="sc-badge">${m.badge}</span>
+                ${done ? '<span class="sc-done">✓ पूर्ण</span>' : ''}
+              </div>
+              <div class="sc-title">${m.title}</div>
+              <div class="sc-meta">${m.weight} • ${m.sections.length} सब-टॉपिक • ~${m.readMin} मिनट</div>
+              ${hit ? `<div class="sc-hit">🔎 ${hit.text}</div>` : ''}
+            </div>
+          </button>`;
+      });
+      htmlOut += `</div>`;
+    });
+
+    if (!htmlOut) {
+      htmlOut = `<div class="ca-card" style="text-align:center;">इस खोज ("${studyQuery}") के लिए कोई टॉपिक नहीं मिला। कोई अन्य शब्द आज़माएँ!</div>`;
+    }
+    catalog.innerHTML = htmlOut;
+    catalog.querySelectorAll(".study-card").forEach(btn => {
+      btn.addEventListener("click", () => openStudyModule(btn.dataset.mid, Number(btn.dataset.sec || 0)));
+    });
+  }
+
+  function openStudyModule(mid, openIdx = 0) {
+    const pos = STUDY_MODS.findIndex(m => m.id === mid);
+    if (pos < 0) { activeModId = null; renderStudyCatalog(); return; }
+    activeModId = mid;
+    const m = STUDY_MODS[pos];
+    const done = (state.studyDone || []).includes(m.id);
+    const fs = Number(state.studyFont || 14.5);
+
+    const listPane = document.getElementById("studyListPane");
+    const readerPane = document.getElementById("studyReaderPane");
+    listPane.style.display = "none";
+    readerPane.style.display = "block";
+    window.scrollTo({ top: 0, behavior: "smooth" });
+
+    const prevMod = pos > 0 ? STUDY_MODS[pos - 1] : null;
+    const nextMod = pos < STUDY_MODS.length - 1 ? STUDY_MODS[pos + 1] : null;
+
+    readerPane.innerHTML = `
+      <div class="sr-bar">
+        <button class="btn sec" id="srBack">← सभी विषय</button>
+        <div class="sr-tools">
+          <button class="sr-tool" id="srFontMinus" title="फ़ॉन्ट छोटा करें">A−</button>
+          <button class="sr-tool" id="srFontPlus" title="फ़ॉन्ट बड़ा करें">A+</button>
+          <button class="sr-tool" id="srExpandAll" title="सभी खोलें/बंद करें">▾ सभी</button>
+          <button class="sr-tool" id="srSpeak" title="इस विषय को सुनें">🔊</button>
+        </div>
+      </div>
+      <div class="sr-head">
+        <div style="font-size:11.5px;font-weight:800;opacity:0.9;">${m.badge} • ${m.weight}</div>
+        <h2>${m.emoji} ${m.title}</h2>
+        <div class="sr-meta">
+          <span>📑 ${m.sections.length} सब-टॉपिक</span>
+          <span>⏱️ ~${m.readMin} मिनट</span>
+          ${done ? '<span style="color:#bbf7d0;font-weight:700;">✅ पढ़ा हुआ</span>' : ''}
+        </div>
+      </div>
+      <div class="sr-toc">
+        ${m.sections.map((s, i) => `<button class="sr-toc-btn" data-tidx="${i}">${i + 1}. ${s.title.length > 34 ? s.title.slice(0, 34) + '…' : s.title}</button>`).join("")}
+      </div>
+      <div id="srBody" style="font-size:${fs}px;">
+        ${m.introHtml ? `<div class="sm-intro">${m.introHtml}</div>` : ''}
+        ${m.sections.map((s, i) => `
+          <details class="sm-details" id="sm-sec-${i}" ${i === openIdx ? 'open' : ''}>
+            <summary>${i + 1}. ${s.title}</summary>
+            <div class="sm-sec-body">${s.html}</div>
+          </details>
+        `).join("")}
+      </div>
+      <div class="sr-footer">
+        <div class="sr-nav-pair">
+          <button class="btn ${done ? 'sec' : 'ok'}" id="srDoneBtn">${done ? '✓ पूरा पढ़ लिया' : '✓ पढ़ लिया (+25 XP)'}</button>
+          <button class="btn pri" id="srGoReels">🎬 इस विषय की रील्स</button>
+        </div>
+        <div class="sr-nav-pair">
+          ${prevMod ? `<button class="btn sec" id="srPrev">‹ ${prevMod.emoji} पिछला</button>` : ''}
+          ${nextMod ? `<button class="btn pri" id="srNext">अगला ${nextMod.emoji} ›</button>` : ''}
+        </div>
+      </div>
+    `;
+
+    document.getElementById("srBack").addEventListener("click", () => {
+      if (window.speechSynthesis) speechSynthesis.cancel();
+      activeModId = null; renderStudyCatalog();
+    });
+    document.getElementById("srFontMinus").addEventListener("click", () => {
+      state.studyFont = Math.max(12.5, (state.studyFont || 14.5) - 1);
+      document.getElementById("srBody").style.fontSize = state.studyFont + "px"; save();
+    });
+    document.getElementById("srFontPlus").addEventListener("click", () => {
+      state.studyFont = Math.min(20, (state.studyFont || 14.5) + 1);
+      document.getElementById("srBody").style.fontSize = state.studyFont + "px"; save();
+    });
+    let allOpen = false;
+    document.getElementById("srExpandAll").addEventListener("click", (e) => {
+      allOpen = !allOpen;
+      readerPane.querySelectorAll(".sm-details").forEach(d => d.open = allOpen);
+      e.currentTarget.textContent = allOpen ? "▴ समेटें" : "▾ सभी";
+    });
+    document.getElementById("srSpeak").addEventListener("click", () => {
+      if (!window.speechSynthesis) return;
+      if (speechSynthesis.speaking) { speechSynthesis.cancel(); return; }
+      const openEl = readerPane.querySelector(".sm-details[open]") || readerPane.querySelector(".sm-details");
+      const txt = m.title + ". " + (openEl ? openEl.innerText.slice(0, 1400) : "");
+      const u = new SpeechSynthesisUtterance(txt);
+      u.lang = m.cat === "engg" ? "en-IN" : "hi-IN";
+      u.rate = 0.98;
+      speechSynthesis.speak(u);
+    });
+    readerPane.querySelectorAll(".sr-toc-btn").forEach(b => {
+      b.addEventListener("click", () => {
+        const el = document.getElementById("sm-sec-" + b.dataset.tidx);
+        if (el) { el.open = true; el.scrollIntoView({ behavior: "smooth", block: "start" }); }
+      });
+    });
+    document.getElementById("srDoneBtn").addEventListener("click", () => {
+      state.studyDone = state.studyDone || [];
+      const idx = state.studyDone.indexOf(m.id);
+      if (idx >= 0) state.studyDone.splice(idx, 1);
+      else { state.studyDone.push(m.id); addXP(25); }
+      save(); openStudyModule(m.id, openIdx);
+    });
+    document.getElementById("srGoReels").addEventListener("click", () => {
+      const chip = document.querySelector(`#reelFilters .chip[data-cat="${m.reelCat}"]`);
+      if (chip) chip.click();
+      goTab("reels");
+    });
+    if (prevMod) document.getElementById("srPrev").addEventListener("click", () => openStudyModule(prevMod.id, 0));
+    if (nextMod) document.getElementById("srNext").addEventListener("click", () => openStudyModule(nextMod.id, 0));
+  }
+
+  document.querySelectorAll("#studyFilters .chip").forEach(c => {
+    c.addEventListener("click", () => {
+      document.querySelectorAll("#studyFilters .chip").forEach(x => x.classList.remove("active"));
+      c.classList.add("active");
+      studyCat = c.dataset.scat;
+      renderStudyCatalog();
+    });
+  });
+  const studySearchEl = document.getElementById("studySearch");
+  if (studySearchEl) {
+    studySearchEl.addEventListener("input", () => {
+      studyQuery = studySearchEl.value;
+      renderStudyCatalog();
+    });
+  }
+
   // Initial render + optional ?tab=&sim= deep link
   const params = new URLSearchParams(location.search);
   if (params.get("sim")) {
@@ -797,7 +1014,7 @@
   }
   if (params.get("slide")) slideIdx = Math.max(0, Number(params.get("slide")) - 1);
   const startTab = params.get("tab");
-  if (startTab && ["home", "reels", "map", "lab", "cards", "quiz", "ca"].includes(startTab)) {
+  if (startTab && ["home", "study", "reels", "map", "lab", "cards", "quiz", "ca"].includes(startTab)) {
     goTab(startTab);
   }
 })();

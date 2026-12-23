@@ -50,6 +50,13 @@
 
       <h2 class="sec-h">🚀 तुरंत सीखना शुरू करें</h2>
       <div class="launch-grid">
+        <button class="launch-card grad-study wide" data-go="study">
+          <span class="lc-ico">📚</span>
+          <div>
+            <b>विषय-वार डीप स्टडी (सभी 13 मॉड्यूल • 56 टॉपिक)</b>
+            <small id="homeStudySub">खंड 'अ' (U1–U5) + खंड 'ब' (T1–T10) + 2026 पैटर्न विश्लेषण • सर्च, टेबल व फ़ॉर्मूले</small>
+          </div>
+        </button>
         <button class="launch-card grad-reel" data-go="reels">
           <span class="lc-ico">🎬</span>
           <b>शॉर्ट रील्स फ़ीड</b>
@@ -291,11 +298,34 @@
       <div class="filter-bar" id="caDateBar"></div>
       <div id="caContent"></div>
     </section>
+
+    <!-- 8. SUBJECT-WISE DEEP STUDY MATERIAL -->
+    <section id="view-study" class="view">
+      <div id="studyListPane">
+        <div class="study-hero">
+          <h2>📚 विषय-वार डीप स्टडी मटीरियल</h2>
+          <p>MPPSC ITI Principal 2027 के पूरे सिलेबस (12 संपूर्ण नोट्स + 2026 ट्रेंड विश्लेषण) — एक जगह, सर्च व प्रोग्रेस ट्रैकिंग सहित।</p>
+          <div class="study-search-row">
+            <input type="search" id="studySearch" class="study-search" placeholder="🔎 कोई भी टॉपिक खोजें (जैसे: टोंस, PESA, Carnot, PM-SETU, OSI)..." />
+          </div>
+        </div>
+        <div class="filter-bar" id="studyFilters">
+          <button class="chip active" data-scat="all">सभी (13)</button>
+          <button class="chip" data-scat="parta">खंड 'अ' (5)</button>
+          <button class="chip" data-scat="skill">Skill T1–T4 🔥</button>
+          <button class="chip" data-scat="engg">Engg T5–T10</button>
+          <button class="chip" data-scat="pattern">2026 ट्रेंड</button>
+        </div>
+        <div id="studyCatalog"></div>
+      </div>
+      <div id="studyReaderPane" style="display:none;"></div>
+    </section>
   </main>
 
   <!-- BOTTOM NAV (Mobile-first!) -->
   <nav class="bottom-nav">
     <button class="nav-btn active" data-tab="home"><span>🏠</span><small>होम</small></button>
+    <button class="nav-btn" data-tab="study"><span>📚</span><small>स्टडी</small></button>
     <button class="nav-btn" data-tab="reels"><span>🎬</span><small>रील्स</small></button>
     <button class="nav-btn" data-tab="map"><span>🗺️</span><small>मैप</small></button>
     <button class="nav-btn" data-tab="lab"><span>⚡</span><small>लैब</small></button>
@@ -305,6 +335,7 @@
   </nav>
 
   <script src="data.js"></script>
+  <script src="study_data.js"></script>
   <script src="reels_part1.js"></script>
   <script src="reels_part2.js"></script>
   <script src="reels_part3.js"></script>
