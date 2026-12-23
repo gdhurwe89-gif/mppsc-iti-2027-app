@@ -1,0 +1,48 @@
+name: Daily Current Affairs Auto-Update (8 PM IST)
+
+on:
+  schedule:
+    # 14:30 UTC = 20:00 IST (8:00 PM India Standard Time)
+    - cron: '30 14 * * *'
+  workflow_dispatch:
+    inputs:
+      force_update:
+        description: 'Force re-generate today even if already present (1 or 0)'
+        required: false
+        default: '0'
+
+permissions:
+  contents: write
+
+jobs:
+  update-ca:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install google-genai SDK
+        run: pip install --upgrade google-genai
+
+      - name: Run daily current affairs updater
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          FORCE_UPDATE: ${{ github.event.inputs.force_update || '0' }}
+        run: python scripts/update_daily_ca.py
+
+      - name: Commit & push updates if changed
+        run: |
+          if [ -n "$(git status --porcelain daily_ca.js Daily_Current_Affairs/)" ]; then
+            git config user.name "mppsc-ca-bot"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git add daily_ca.js Daily_Current_Affairs/
+            git commit -m "chore(ca): auto-update daily current affairs $(TZ=Asia/Kolkata date +%Y-%m-%d)"
+            git push
+          else
+            echo "No changes to commit."
+          fi
