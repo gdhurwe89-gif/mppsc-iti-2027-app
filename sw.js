@@ -2,7 +2,7 @@
 // - daily_ca.js: Network-first (always fetches fresh nightly CA when online, falls back offline)
 // - Static app shell: Stale-while-revalidate (instant load + works offline)
 
-const CACHE_NAME = 'mppsc-iti-2027-v2';
+const CACHE_NAME = 'mppsc-iti-2027-v4';
 const APP_SHELL = [
   './',
   './index.html',
@@ -10,6 +10,7 @@ const APP_SHELL = [
   './manifest.json',
   './data.js',
   './study_data.js',
+  './sample_papers_data.js',
   './reels_part1.js',
   './reels_part2.js',
   './reels_part3.js',
@@ -17,6 +18,8 @@ const APP_SHELL = [
   './daily_ca.js',
   './app.js',
 ];
+
+const NETWORK_FIRST_FILES = ['/daily_ca.js', '/index.html', '/app.js', '/styles.css', '/study_data.js', '/'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -37,13 +40,19 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Always try live network first for daily_ca.js so new 8 PM updates show immediately
-  if (url.pathname.endsWith('/daily_ca.js')) {
+  const isFresh =
+    url.pathname.endsWith('/mppsc-iti-2027-app/') ||
+    NETWORK_FIRST_FILES.some((suffix) => suffix !== '/' && url.pathname.endsWith(suffix));
+
+  // Always fetch fresh code & CA online; gracefully fall back to cache offline
+  if (isFresh) {
     event.respondWith(
       fetch(event.request, { cache: 'no-store' })
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+          if (res && res.status === 200) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+          }
           return res;
         })
         .catch(() => caches.match(event.request))
@@ -51,7 +60,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Static app shell: serve fast from cache and refresh in background
+  // Heavy static reels/data: fast from cache and refresh in background
   event.respondWith(
     caches.match(event.request).then((cached) => {
       const networkFetch = fetch(event.request)

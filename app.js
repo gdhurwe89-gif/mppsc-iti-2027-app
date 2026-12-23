@@ -14,6 +14,8 @@
     caRead: [],
     studyDone: [],
     studyFont: 14.5,
+    paperBest: {},
+    paperSaves: {},
     bestQuiz: 0,
     theme: "dark",
   }, JSON.parse(localStorage.getItem(STORE_KEY) || "{}"));
@@ -60,6 +62,12 @@
       const sd = (state.studyDone || []).length;
       hs.textContent = `खंड 'अ' (U1–U5) + खंड 'ब' (T1–T10) + 2026 ट्रेंड • ${sd}/${totalStudy} मॉड्यूल पूर्ण`;
     }
+    const hp = document.getElementById("homePapersSub");
+    const totalPapers = (window.SAMPLE_PAPERS || []).length;
+    if (hp && totalPapers) {
+      const attempted = Object.keys(state.paperBest || {}).length;
+      hp.textContent = `Paper 01–06 (900 प्रश्न • 2026 ट्रेंड) • ${attempted}/${totalPapers} मॉक पूर्ण • OMR + द्विभाषी व्याख्या`;
+    }
   }
 
   // Live Countdown to 18 April 2027 10:00 AM IST
@@ -89,6 +97,7 @@
     if (tab === "cards") renderCard();
     if (tab === "ca") renderCA();
     if (tab === "study") renderStudyCatalog();
+    if (tab === "papers") renderPapersCatalog();
   }
   document.querySelectorAll(".nav-btn").forEach(b => b.addEventListener("click", () => goTab(b.dataset.tab)));
   document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => goTab(b.dataset.go)));
@@ -1001,6 +1010,289 @@
     });
   }
 
+  // ==================== 9. SAMPLE PAPERS (6 x 150 = 900 MCQs) ====================
+  const PAPERS = window.SAMPLE_PAPERS || [];
+  let spTimerIv = null;
+
+  function fmtHMS(sec) {
+    sec = Math.max(0, sec);
+    const h = Math.floor(sec / 3600);
+    const m = Math.floor((sec % 3600) / 60);
+    const s = sec % 60;
+    return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+  }
+
+  function showPapersPane(which) {
+    document.getElementById("papersListPane").style.display = which === "list" ? "block" : "none";
+    document.getElementById("papersPlayPane").style.display = which === "play" ? "block" : "none";
+    document.getElementById("papersReadPane").style.display = which === "read" ? "block" : "none";
+  }
+
+  function renderPapersCatalog() {
+    clearInterval(spTimerIv);
+    const box = document.getElementById("papersCatalog");
+    if (!box) return;
+    showPapersPane("list");
+    state.paperBest = state.paperBest || {};
+    state.paperSaves = state.paperSaves || {};
+    box.innerHTML = PAPERS.map(p => {
+      const best = state.paperBest[p.id];
+      const saved = state.paperSaves[p.id];
+      const ansCount = saved ? Object.keys(saved.ans || {}).length : 0;
+      return `
+        <div class="paper-card">
+          <div class="paper-card-top">
+            <div class="sc-ico">${p.emoji}</div>
+            <div class="sc-body">
+              <div class="sc-top">
+                <span class="sc-badge">${p.badge}</span>
+                <span class="sc-meta">${p.total} Qs • 450 अंक</span>
+              </div>
+              <div class="sc-title">${p.title}</div>
+              <div class="sc-meta">${p.subtitle}</div>
+            </div>
+          </div>
+          ${best ? `<div class="paper-best">🏆 सर्वश्रेष्ठ: <b>${best.score}/450</b> (Part A: ${best.aScore}/150 • Part B: ${best.bScore}/300)</div>` : ''}
+          ${saved ? `<div class="paper-saved">⏸️ अधूरा मॉक सेव है: ${ansCount}/${p.total} हल • ${fmtHMS(saved.secsLeft)} शेष</div>` : ''}
+          <div class="paper-actions">
+            <button class="btn pri sp-start-mock" data-pid="${p.id}">${saved ? '▶️ मॉक जारी रखें' : '🎯 मॉक टेस्ट (3 घंटे)'}</button>
+            <button class="btn sec sp-start-read" data-pid="${p.id}">📖 व्याख्या सहित पढ़ें</button>
+          </div>
+        </div>`;
+    }).join("");
+
+    box.querySelectorAll(".sp-start-mock").forEach(b => b.addEventListener("click", () => startMockPaper(b.dataset.pid)));
+    box.querySelectorAll(".sp-start-read").forEach(b => b.addEventListener("click", () => openPaperReader(b.dataset.pid)));
+  }
+
+  function startMockPaper(pid, forceReset = false) {
+    const p = PAPERS.find(x => x.id === pid);
+    if (!p) return;
+    state.paperSaves = state.paperSaves || {};
+    let session = (!forceReset && state.paperSaves[pid]) ? state.paperSaves[pid] : {
+      idx: 0, ans: {}, rev: {}, secsLeft: 10800,
+    };
+    state.paperSaves[pid] = session;
+    save();
+    showPapersPane("play");
+    const pane = document.getElementById("papersPlayPane");
+    let showOmr = false;
+
+    function persist() {
+      state.paperSaves[pid] = session;
+      save();
+    }
+
+    function scoreSession() {
+      let r = 0, w = 0, aR = 0, aW = 0, bR = 0, bW = 0;
+      p.qs.forEach(q => {
+        const pick = session.ans[q.n];
+        if (!pick) return;
+        if (pick === q.a) { r++; if (q.part === "A") aR++; else bR++; }
+        else { w++; if (q.part === "A") aW++; else bW++; }
+      });
+      return { r, w, skip: p.qs.length - r - w, score: 3 * r - w, aScore: 3 * aR - aW, bScore: 3 * bR - bW };
+    }
+
+    function submitMock() {
+      clearInterval(spTimerIv);
+      const sc = scoreSession();
+      const prev = state.paperBest[pid];
+      if (!prev || sc.score > prev.score) {
+        state.paperBest[pid] = sc;
+      }
+      delete state.paperSaves[pid];
+      addXP(Math.max(20, Math.min(120, Math.round(sc.r * 1.2))));
+      const urPass = sc.aScore >= 60 && sc.bScore >= 120;
+      const resPass = sc.aScore >= 45 && sc.bScore >= 90;
+
+      pane.innerHTML = `
+        <div class="sp-score-card">
+          <div style="font-size:12px;font-weight:800;color:var(--pri);">${p.title} — अंतिम परिणाम</div>
+          <div class="score-big">${sc.score} / 450</div>
+          <p style="font-size:13px;color:var(--muted);">सही: <b style="color:#22c55e">${sc.r}</b> (+${sc.r * 3}) • गलत: <b style="color:#ef4444">${sc.w}</b> (−${sc.w}) • छोड़े: <b>${sc.skip}</b></p>
+          <div class="mini-stat-row" style="max-width:420px;margin:10px auto;">
+            <div><b>${sc.aScore} / 150</b><span>Part A (GS)</span></div>
+            <div><b>${sc.bScore} / 300</b><span>Part B (Tech/Skill)</span></div>
+          </div>
+          <div class="cutoff-row">
+            <span class="cutoff-chip ${urPass ? 'pass' : 'fail'}">UR (40% अलग-अलग: 60 &amp; 120): ${urPass ? 'QUALIFIED ✅' : 'Not Yet ❌'}</span>
+            <span class="cutoff-chip ${resPass ? 'pass' : 'fail'}">SC/ST/OBC/EWS (30%: 45 &amp; 90): ${resPass ? 'QUALIFIED ✅' : 'Not Yet ❌'}</span>
+          </div>
+          <div class="sr-nav-pair" style="justify-content:center;margin-top:12px;">
+            <button class="btn pri" id="spRevBtn">📖 सभी 150 उत्तर व व्याख्या देखें</button>
+            <button class="btn sec" id="spRetakeBtn">🔁 दोबारा दें</button>
+            <button class="btn sec" id="spListBtn">← सभी पेपर</button>
+          </div>
+        </div>`;
+      document.getElementById("spRevBtn").addEventListener("click", () => openPaperReader(pid, session.ans));
+      document.getElementById("spRetakeBtn").addEventListener("click", () => startMockPaper(pid, true));
+      document.getElementById("spListBtn").addEventListener("click", () => renderPapersCatalog());
+    }
+
+    function renderPlayQ() {
+      const q = p.qs[session.idx];
+      const pick = session.ans[q.n];
+      const isRev = !!session.rev[q.n];
+      const ansCnt = Object.keys(session.ans).length;
+
+      pane.innerHTML = `
+        <div class="sp-hud">
+          <span>${p.emoji} ${p.title.replace(" (2026 ट्रेंड)", "")}</span>
+          <span class="sp-timer" id="spClock">⏱️ ${fmtHMS(session.secsLeft)}</span>
+          <span>हल: ${ansCnt}/${p.qs.length}</span>
+          <button class="btn-sm" id="spExitBtn">सेव/बाहर</button>
+        </div>
+        <div class="sr-bar" style="margin-bottom:8px;">
+          <div class="sr-tools">
+            <button class="sr-tool" id="spJumpA">Part A (1–50)</button>
+            <button class="sr-tool" id="spJumpB">Part B (51–150)</button>
+          </div>
+          <div class="sr-tools">
+            <button class="sr-tool" id="spOmrToggle">${showOmr ? 'OMR छुपाएँ' : 'OMR पैलेट'}</button>
+            <button class="btn ok" style="padding:5px 10px;font-size:12px;" id="spSubmitTop">सबमिट</button>
+          </div>
+        </div>
+        <div class="sp-q-box">
+          <span class="q-tag">${q.part === "A" ? "खंड 'अ' • द्विभाषी" : "Part B • English ONLY"} — Q${q.n}</span>
+          <div class="sp-q-stem">${q.q}</div>
+          ${["A", "B", "C", "D"].map(k => `<button class="sp-opt-btn ${pick === k ? 'picked' : ''}" data-k="${k}"><b>(${k})</b><span>${q.o[k]}</span></button>`).join("")}
+          <div class="sp-ctrl-row">
+            <button class="btn sec" id="spPrevQ" ${session.idx === 0 ? 'disabled' : ''}>← पिछला</button>
+            <button class="btn warn" id="spRevMark">${isRev ? '★ Review हटाएँ' : '☆ Review'}</button>
+            <button class="btn sec" id="spClearOpt">साफ़ करें</button>
+            <button class="btn pri" id="spNextQ">${session.idx === p.qs.length - 1 ? 'सबमिट करें ✓' : 'अगला →'}</button>
+          </div>
+        </div>
+        ${showOmr ? `
+          <div class="omr-wrap">
+            <div class="omr-head"><span>OMR पैलेट (टैप करके जाएँ)</span><span>हरा=हल • पीला=Review</span></div>
+            <div class="omr-grid">
+              ${p.qs.map((it, ii) => {
+                const cls = ii === session.idx ? 'cur' : (session.rev[it.n] ? 'rev' : (session.ans[it.n] ? 'ans' : ''));
+                return `<button class="omr-btn ${cls}" data-ii="${ii}">${it.n}</button>`;
+              }).join("")}
+            </div>
+          </div>` : ''}`;
+
+      pane.querySelectorAll(".sp-opt-btn").forEach(b => b.addEventListener("click", () => {
+        session.ans[q.n] = b.dataset.k;
+        persist(); renderPlayQ();
+      }));
+      document.getElementById("spPrevQ").addEventListener("click", () => { if (session.idx > 0) { session.idx--; persist(); renderPlayQ(); } });
+      document.getElementById("spNextQ").addEventListener("click", () => {
+        if (session.idx < p.qs.length - 1) { session.idx++; persist(); renderPlayQ(); }
+        else submitMock();
+      });
+      document.getElementById("spRevMark").addEventListener("click", () => {
+        if (session.rev[q.n]) delete session.rev[q.n];
+        else session.rev[q.n] = true;
+        persist(); renderPlayQ();
+      });
+      document.getElementById("spClearOpt").addEventListener("click", () => {
+        delete session.ans[q.n]; persist(); renderPlayQ();
+      });
+      document.getElementById("spJumpA").addEventListener("click", () => { session.idx = 0; persist(); renderPlayQ(); });
+      document.getElementById("spJumpB").addEventListener("click", () => { session.idx = Math.min(50, p.qs.length - 1); persist(); renderPlayQ(); });
+      document.getElementById("spOmrToggle").addEventListener("click", () => { showOmr = !showOmr; renderPlayQ(); });
+      document.getElementById("spExitBtn").addEventListener("click", () => { persist(); renderPapersCatalog(); });
+      document.getElementById("spSubmitTop").addEventListener("click", () => {
+        if (confirm(`क्या आप पेपर सबमिट करना चाहते हैं? (हल किए: ${Object.keys(session.ans).length}/${p.qs.length})`)) submitMock();
+      });
+      pane.querySelectorAll(".omr-btn").forEach(b => b.addEventListener("click", () => {
+        session.idx = Number(b.dataset.ii); persist(); renderPlayQ();
+      }));
+    }
+
+    clearInterval(spTimerIv);
+    spTimerIv = setInterval(() => {
+      session.secsLeft--;
+      const clk = document.getElementById("spClock");
+      if (clk) clk.textContent = `⏱️ ${fmtHMS(session.secsLeft)}`;
+      if (session.secsLeft % 15 === 0) state.paperSaves[pid] = session, localStorage.setItem(STORE_KEY, JSON.stringify(state));
+      if (session.secsLeft <= 0) submitMock();
+    }, 1000);
+    renderPlayQ();
+  }
+
+  function openPaperReader(pid, userAnsMap = null) {
+    clearInterval(spTimerIv);
+    const p = PAPERS.find(x => x.id === pid);
+    if (!p) return;
+    showPapersPane("read");
+    const pane = document.getElementById("papersReadPane");
+    let partFilter = "all", query = "", revealAll = !!userAnsMap, limit = 30;
+
+    function renderRead() {
+      const ql = query.trim().toLowerCase();
+      const filtered = p.qs.filter(q => {
+        if (partFilter !== "all" && q.part !== partFilter) return false;
+        if (!ql) return true;
+        return (`q${q.n} ` + q.q + " " + q.hi + " " + q.en + " " + q.o.A + " " + q.o.B + " " + q.o.C + " " + q.o.D).toLowerCase().includes(ql);
+      });
+      const shown = filtered.slice(0, limit);
+
+      pane.innerHTML = `
+        <div class="sr-bar">
+          <button class="btn sec" id="spRBack">← सभी पेपर</button>
+          <div class="sr-tools">
+            <button class="sr-tool" id="spRReveal">${revealAll ? '🙈 उत्तर छुपाएँ' : '👁️ सभी व्याख्या खोलें'}</button>
+            <button class="btn pri" style="padding:6px 10px;font-size:12px;" id="spRStartMock">🎯 मॉक टेस्ट</button>
+          </div>
+        </div>
+        <div class="sr-head">
+          <div style="font-size:11.5px;font-weight:800;opacity:0.9;">${p.badge} • ${p.total} MCQs • द्विभाषी व्याख्या</div>
+          <h2>${p.emoji} ${p.title}</h2>
+          <div class="sr-meta"><span>${p.subtitle}</span><span>परिणाम: ${filtered.length} प्रश्न</span></div>
+        </div>
+        <input type="search" id="spRSearch" class="study-search" value="${query.replace(/"/g, '&quot;')}" placeholder="🔎 प्रश्न या विषय खोजें (जैसे: Q45, Narmada, Carnot, PM-SETU)..." style="margin-bottom:8px;" />
+        <div class="filter-bar">
+          <button class="chip ${partFilter === 'all' ? 'active' : ''}" data-pf="all">सभी (${p.qs.length})</button>
+          <button class="chip ${partFilter === 'A' ? 'active' : ''}" data-pf="A">खंड 'अ' (1–50)</button>
+          <button class="chip ${partFilter === 'B' ? 'active' : ''}" data-pf="B">Part B (51–150)</button>
+        </div>
+        <div id="spRList">
+          ${shown.map(q => {
+            const uPick = userAnsMap ? userAnsMap[q.n] : null;
+            return `
+              <div class="sp-read-card">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                  <span class="q-tag" style="margin:0;">Q${q.n} • Part ${q.part}</span>
+                  ${uPick ? `<span class="cutoff-chip ${uPick === q.a ? 'pass' : 'fail'}" style="font-size:11px;padding:2px 8px;">${uPick === q.a ? '✅ सही (+3)' : `❌ आपका: (${uPick})`}</span>` : ''}
+                </div>
+                <div class="sp-q-stem" style="margin-bottom:8px;">${q.q}</div>
+                <div style="font-size:13px;line-height:1.5;">
+                  ${["A", "B", "C", "D"].map(k => {
+                    const mark = (revealAll && k === q.a) ? 'color:#22c55e;font-weight:800;' : ((uPick === k && k !== q.a) ? 'color:#ef4444;text-decoration:line-through;' : '');
+                    return `<div style="margin:2px 0;${mark}"><b>(${k})</b> ${q.o[k]}</div>`;
+                  }).join("")}
+                </div>
+                <details ${revealAll ? 'open' : ''} style="margin-top:8px;">
+                  <summary style="cursor:pointer;font-size:12.5px;font-weight:700;color:var(--pri);">💡 उत्तर एवं द्विभाषी व्याख्या देखें</summary>
+                  <div class="sp-read-exp">
+                    <b>✅ सही उत्तर: (${q.a})</b><br>
+                    <b>हिंदी व्याख्या:</b> ${q.hi}<br>
+                    <b>English Explanation:</b> ${q.en}
+                  </div>
+                </details>
+              </div>`;
+          }).join("")}
+        </div>
+        ${filtered.length > shown.length ? `<button class="btn pri sp-load-more" id="spRMore">और प्रश्न लोड करें (${filtered.length - shown.length} शेष)</button>` : ''}`;
+
+      document.getElementById("spRBack").addEventListener("click", () => renderPapersCatalog());
+      document.getElementById("spRStartMock").addEventListener("click", () => startMockPaper(pid));
+      document.getElementById("spRReveal").addEventListener("click", () => { revealAll = !revealAll; renderRead(); });
+      pane.querySelectorAll("[data-pf]").forEach(c => c.addEventListener("click", () => { partFilter = c.dataset.pf; limit = 30; renderRead(); }));
+      const sEl = document.getElementById("spRSearch");
+      sEl.addEventListener("input", () => { query = sEl.value; limit = 30; renderRead(); const n = document.getElementById("spRSearch"); if (n) { n.focus(); n.setSelectionRange(query.length, query.length); } });
+      const more = document.getElementById("spRMore");
+      if (more) more.addEventListener("click", () => { limit += 40; renderRead(); });
+    }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    renderRead();
+  }
+
   // Initial render + optional ?tab=&sim= deep link
   const params = new URLSearchParams(location.search);
   if (params.get("sim")) {
@@ -1014,7 +1306,7 @@
   }
   if (params.get("slide")) slideIdx = Math.max(0, Number(params.get("slide")) - 1);
   const startTab = params.get("tab");
-  if (startTab && ["home", "study", "reels", "map", "lab", "cards", "quiz", "ca"].includes(startTab)) {
+  if (startTab && ["home", "study", "papers", "reels", "map", "lab", "cards", "quiz", "ca"].includes(startTab)) {
     goTab(startTab);
   }
 })();

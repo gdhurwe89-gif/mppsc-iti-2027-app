@@ -57,6 +57,13 @@
             <small id="homeStudySub">खंड 'अ' (U1–U5) + खंड 'ब' (T1–T10) + 2026 पैटर्न विश्लेषण • सर्च, टेबल व फ़ॉर्मूले</small>
           </div>
         </button>
+        <button class="launch-card grad-papers wide" data-go="papers">
+          <span class="lc-ico">📝</span>
+          <div>
+            <b>सभी 6 पूर्ण सैम्पल पेपर (900 प्रश्न • 450 अंक)</b>
+            <small id="homePapersSub">Paper 01–06 (2026 FME/SPE ट्रेंड सहित) • 3-घंटे मॉक टेस्ट, OMR पैलेट व द्विभाषी व्याख्या</small>
+          </div>
+        </button>
         <button class="launch-card grad-reel" data-go="reels">
           <span class="lc-ico">🎬</span>
           <b>शॉर्ट रील्स फ़ीड</b>
@@ -320,22 +327,37 @@
       </div>
       <div id="studyReaderPane" style="display:none;"></div>
     </section>
+
+    <!-- 9. ALL 6 SAMPLE PAPERS (900 MCQs) -->
+    <section id="view-papers" class="view">
+      <div id="papersListPane">
+        <div class="study-hero">
+          <h2>📝 सभी 6 पूर्ण सैम्पल पेपर (900 MCQs)</h2>
+          <p>हर पेपर में <b>150 प्रश्न • 450 अंक • 3 घंटे • +3 / −1 (3R − W)</b> — असली परीक्षा जैसा <b>मॉक टेस्ट (OMR पैलेट + अलग UR/Reserved कटऑफ़)</b> या <b>द्विभाषी व्याख्या सहित पढ़ें</b>!</p>
+        </div>
+        <div id="papersCatalog" class="study-grid"></div>
+      </div>
+      <div id="papersPlayPane" style="display:none;"></div>
+      <div id="papersReadPane" style="display:none;"></div>
+    </section>
   </main>
 
   <!-- BOTTOM NAV (Mobile-first!) -->
   <nav class="bottom-nav">
     <button class="nav-btn active" data-tab="home"><span>🏠</span><small>होम</small></button>
     <button class="nav-btn" data-tab="study"><span>📚</span><small>स्टडी</small></button>
+    <button class="nav-btn" data-tab="papers"><span>📝</span><small>पेपर</small></button>
     <button class="nav-btn" data-tab="reels"><span>🎬</span><small>रील्स</small></button>
     <button class="nav-btn" data-tab="map"><span>🗺️</span><small>मैप</small></button>
     <button class="nav-btn" data-tab="lab"><span>⚡</span><small>लैब</small></button>
-    <button class="nav-btn" data-tab="cards"><span>🃏</span><small>कार्ड्स</small></button>
+    <button class="nav-btn" data-tab="cards"><span>🃏</span><small>कार्ड</small></button>
     <button class="nav-btn" data-tab="quiz"><span>🎯</span><small>क्विज़</small></button>
-    <button class="nav-btn" data-tab="ca"><span>📰</span><small>डेली CA</small></button>
+    <button class="nav-btn" data-tab="ca"><span>📰</span><small>CA</small></button>
   </nav>
 
   <script src="data.js"></script>
   <script src="study_data.js"></script>
+  <script src="sample_papers_data.js"></script>
   <script src="reels_part1.js"></script>
   <script src="reels_part2.js"></script>
   <script src="reels_part3.js"></script>
